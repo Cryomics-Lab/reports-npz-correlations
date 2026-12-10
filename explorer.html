@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sampling a plankton cycle · Cryomics Lab</title>
+<style>
+:root{color-scheme:light dark;--paper:#f7f8f4;--ink:#162e32;--rule:#bccbc5;--wash:#d9e9df;--p:#08766b;--z:#ae4729;--n:#5266a5}
+@media(prefers-color-scheme:dark){:root{--paper:#112328;--ink:#e4ede7;--rule:#456266;--wash:#25443d;--p:#72d5bb;--z:#ffab86;--n:#b6bbff}}
+*{box-sizing:border-box}body{margin:0 auto;padding:2rem clamp(1rem,5vw,4rem);max-width:1080px;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid var(--rule);padding-bottom:1em}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.1}h1{font-size:clamp(2.5rem,6vw,5rem);margin:.22em 0}h2{margin:.8em 0 .3em}p{max-width:76ch}small,output{font-variant-numeric:tabular-nums}select{font:inherit;max-width:100%;padding:.3em}.controls,.plots{display:grid;gap:1rem;grid-template-columns:repeat(3,1fr)}.plots{grid-template-columns:2fr 1fr}.controls{border-block:1px solid var(--rule);padding:1em 0}label,input{display:block}input{width:100%;accent-color:var(--p)}svg{display:block;width:100%;color:var(--ink)}svg text{fill:currentColor;font:13px system-ui}a{color:var(--p)}summary{cursor:pointer}td,th{text-align:right;padding:.15em .7em}section{margin:1.2em 0}#legend span{margin-right:1em}i{display:inline-block;width:1em;height:3px;vertical-align:middle}
+@media(max-width:680px){.plots{grid-template-columns:1fr}.controls{grid-template-columns:1fr;gap:.4em}#network{max-width:330px}}
+.plots>section{min-width:0}.pair-key{display:inline-block;width:1.5em;margin-right:.4em;border-top:3px solid;vertical-align:middle}
+.tablewrap{overflow-x:auto}
+[hidden]{display:none!important}.timing{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;margin:.8em 0}.timing input{display:inline-block;width:auto}.timing button{font:inherit}
+#chart text,#traces text,#scatter text{font:400 13px Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+#chart .x-title,#chart .y-title,#traces .x-title,#traces .y-title,#scatter .x-title,#scatter .y-title{font-weight:500}
+.plots>section{margin:.5rem 0}.plots{align-items:start}
+#legend span{display:inline-block}.scatter-fit input{display:inline;width:auto}.scatter-fit{font-size:.85rem}
+</style>
+<header><small><a href="./">Sampling a plankton cycle</a> / Interactive explorer</small><h1>Sampling a plankton cycle</h1>
+<p>Can a predator and its prey appear positively correlated? Follow one cycle, then move the sampling window across a peak and watch the network change.</p></header>
+<section><label for="model">Model</label><select id="model"><option>Lotka–Volterra predator and prey</option><option>Rosenzweig–MacArthur predator and prey</option><option>Closed nutrient–phytoplankton–zooplankton model</option><option>NPZ with a predatory copepod</option><option>NPZ with two grazers and a shared predator</option></select>
+<p id="mechanism"></p></section>
+<div class="controls">
+<label>Window starts at <output id="startValue"></output><input id="start" type="range" min="0" value="0"></label>
+<label>Window length <output id="widthValue"></output><input id="width" type="range" min="10" max="600" value="30"></label>
+<label>Sampling control<select id="control"><option value="count" selected>Sample count</option><option value="interval">Sampling interval</option></select></label>
+<label id="countControl">Samples collected <output id="countValue"></output><input id="count" type="range" min="2" max="31" value="16"></label>
+<label id="intervalControl" hidden>Sample every <output id="stepValue"></output><input id="step" type="range" min="1" max="10" value="2"></label>
+<label>Observation noise <output id="noiseValue">0%</output><input id="noise" type="range" min="0" max="100" value="0" aria-describedby="noiseHelp"></label></div>
+<div class="timing"><label>Correlation metric <select id="metric"><option value="pearson">Pearson r</option><option value="spearman">Spearman ρ</option><option value="kendall">Kendall τ-b</option><option value="biweight">Biweight midcorrelation</option><option value="concordance">Lin’s concordance</option></select></label><label><input id="randomized" type="checkbox"> Randomized timing</label><button type="button" id="shuffle" disabled>Draw new times</button></div>
+<small id="scheduleInfo"></small>
+<div class="plots"><section><h2>Population trajectories</h2><div id="legend"></div><svg id="chart" viewBox="0 0 620 263" role="img" aria-label="Trajectories with the sampled observations marked by dots"></svg><small id="units"></small></section>
+<section><h2>Paired observations</h2><label for="scatterPair">Variable pair</label><select id="scatterPair"></select><label class="scatter-fit"><input id="scatterFit" type="checkbox" checked> Fit axes to samples</label>
+<svg id="scatter" viewBox="0 0 315 254" role="img" aria-label="Paired observations in the sampling window"></svg><small id="scatterSummary"></small></section>
+<section><h2>Correlation across the cycle</h2>
+<svg id="traces" viewBox="0 0 620 263" role="img" aria-label="Rolling Pearson correlations for every pair"></svg>
+<small><span id="curveStatus" role="status"></span>Dots mark the selected window. Dashed guides mark ±0.50.</small></section>
+<section><h2>Correlation network</h2><small>Edges appear at |<span id="metricName">Pearson r</span>| ≥ 0.50. Stronger edges are thicker and more intensely colored. Solid is positive, dashed is negative.</small><svg id="network" viewBox="0 0 300 164" role="img" aria-label="Network for the selected sample"></svg><div id="stats" aria-live="polite"></div></section></div>
+<details id="sampleDetails"><summary>Sampled observations</summary><div class="tablewrap"><table id="samples"></table></div></details>
+<section><h2>Reading the cycle</h2><p id="prompt"></p><p id="metricHelp"></p><p>Each edge uses paired observations at the same time. A solid edge means both series tend to rise together across the sample. A dashed edge means higher values of one tend to coincide with lower values of the other. The cutoff illustrates how a graph is constructed. Serially correlated observations provide little independent evidence of a biological interaction.</p></section>
+<details><summary>Equations, parameter choices and sources</summary><p id="equations"></p><p>All runs use a fourth-order Runge–Kutta step of 0.01 model time units with output every 0.1. Initial states and coefficients are illustrative. The NPZ box assumes constant light, instantaneous recycling and no exchange with surrounding water.</p>
+<p id="noiseHelp">Observation noise is the measurement standard deviation as a percentage of the true stock. Each stock and time has its own lognormal multiplier with mean one. Moving the slider rescales the same error draw throughout the session. The fixed axis ends one measurement SD above the model’s highest true stock, using the maximum noise setting. Triangles mark observations above that ceiling. The table and correlations use the measured values in full.</p><p>Metric sources include <a href="https://doi.org/10.1093/biomet/33.3.239">Kendall on ties in rank comparisons</a>, <a href="https://www.jstatsoft.org/article/view/v046i11">Langfelder and Horvath on biweight midcorrelation</a>, and <a href="https://pubmed.ncbi.nlm.nih.gov/2720055/">Lin on concordance</a>.</p><p>Model background includes <a href="https://doi.org/10.1073/pnas.6.7.410">Lotka (1920)</a>, <a href="https://doi.org/10.1086/282272">Rosenzweig and MacArthur (1963)</a>, and <a href="https://doi.org/10.1029/2001JC001181">Spitz, Newberger and Allen (2003), comparison of nitrogen-based plankton models</a>. The two extensions use illustrative nitrogen budgets inspired by the <a href="https://doi.org/10.2307/1940591">three-level chain of Hastings and Powell (1991)</a> and the <a href="https://doi.org/10.1086/674010">diamond food-web module</a>.</p></details>
+<script>
+const models = [
+  {names:['Prey','Predator'], initial:[1.8,0.65], description:'Prey grow exponentially in isolation. Each encounter costs the prey and feeds the predator. Watch for the delay between their peaks.',
+   question:'Start with the short window. Predict the sign when both populations are rising, then slide across the prey peak. Widen the window to include several complete cycles. How much of the feeding relationship can you recover from that correlation?',
+   math:'For prey P and predator Z, P′ = P(1 − Z) and Z′ = Z(P − 1). Initial (P, Z) = (1.8, 0.65).',
+   rates:([p,z])=>[p*(1-z),z*(p-1)]},
+  {names:['Prey','Predator'], initial:[1.8,0.65], description:'Crowding now slows prey growth and the predator’s feeding rate saturates as prey become abundant. The same two populations can spend very different amounts of time rising and falling.',
+   question:'Find a prey peak and the predator peak that follows. Move a short window between those peaks. Does the sign persist when the window includes the prey’s recovery?',
+   math:'G = 2PZ/(1 + P). P′ = P(1 − P/5) − G and Z′ = 0.55G − 0.4Z. Initial (P, Z) = (1.8, 0.65).',
+   rates:([p,z])=>{const g=2*p*z/(1+p);return [p*(1-p/5)-g,.55*g-.4*z]}},
+  {names:['Phytoplankton','Zooplankton','Nutrient'],initial:[1,.4,5.6],description:'Dissolved nutrient feeds phytoplankton, zooplankton graze phytoplankton, and losses recycle nitrogen. Follow the same nitrogen as it moves between three pools.',
+   question:'Compare nutrient with zooplankton before and after a bloom. Their correlation reflects both grazing through phytoplankton and the constraint that the three pools sum to a fixed total.',
+   math:'U = 1.2PN/(0.6 + N) and G = 1.3Z(1 − exp(−P)). P′ = U − G − 0.1P, Z′ = 0.65G − 0.25Z and N′ = −P′ − Z′. Initial (P, Z, N) = (1, 0.4, 5.6).',
+   rates:([p,z,n])=>{const g=1.3*z*(-Math.expm1(-p));const dp=1.2*p*n/(.6+n)-g-.1*p,dz=.65*g-.25*z;return [dp,dz,-dp-dz]}}
+];
+// Both extensions recycle organism losses into the dissolved nitrogen pool.
+function closedBudget(...biomassRates){
+  return [...biomassRates,-biomassRates.reduce((sum,rate)=>sum+rate,0)];
+}
+models.push({
+  names:['Algae','Ciliates','Copepods','Nutrient'],initial:[1,.4,.2,5.4],
+  description:'Algae take up nutrient, ciliates eat algae, and predatory copepods eat ciliates. Algae and copepods sit two feeding steps apart.',
+  question:'Follow the algae–copepod correlation. Can an edge join the ends of the food chain even though copepods feed exclusively on ciliates?',
+  math:'A, C and K denote algae, ciliates and copepods. U = 1.2AN/(0.6 + N), G = 1.3C(1 − exp(−A)), H = 0.9KC/(0.5 + C). A′ = U − G − 0.1A, C′ = 0.65G − H − 0.25C, K′ = 0.6H − 0.18K. N′ balances the three biomass rates. Initial (A,C,K,N) = (1,0.4,0.2,5.4).',
+  rates:([a,c,k,n])=>{
+    const uptake=1.2*a*n/(.6+n), grazing=1.3*c*(-Math.expm1(-a));
+    const predation=.9*k*c/(.5+c);
+    return closedBudget(uptake-grazing-.1*a,.65*grazing-predation-.25*c,.6*predation-.18*k);
+  }
+},{
+  names:['Algae','Ciliates','Rotifers','Copepods','Nutrient'],initial:[1,.25,.15,.2,5.4],
+  description:'Ciliates and rotifers compete for algae. Both feed a shared copepod predator, which captures ciliates more readily. The two grazers can move together through their shared food supply or shared predator.',
+  question:'Track the ciliate–rotifer curve across a bloom. In which windows would the network suggest a strong association between the grazers? Which other pools peak around those times?',
+  math:'A, C, R and K denote algae, ciliates, rotifers and copepods. U = 1.2AN/(0.6 + N), G = 1.3C(1 − exp(−A)), F = 1.1RA/(0.5 + A). With B = 0.5 + C + 0.55R, H = 0.9KC/B and J = 0.9K(0.55R)/B. A′ = U − G − F − 0.1A, C′ = 0.65G − H − 0.25C, R′ = 0.63F − J − 0.22R, K′ = 0.6(H + J) − 0.18K. N′ balances all biomass rates. Initial (A,C,R,K,N) = (1,0.25,0.15,0.2,5.4).',
+  rates:([a,c,r,k,n])=>{
+    const uptake=1.2*a*n/(.6+n), ciliateGrazing=1.3*c*(-Math.expm1(-a)), rotiferGrazing=1.1*r*a/(.5+a);
+    const predatorRate=.9*k/(.5+c+.55*r), ciliateLoss=predatorRate*c, rotiferLoss=predatorRate*.55*r;
+    return closedBudget(uptake-ciliateGrazing-rotiferGrazing-.1*a,.65*ciliateGrazing-ciliateLoss-.25*c,
+      .63*rotiferGrazing-rotiferLoss-.22*r,.6*(ciliateLoss+rotiferLoss)-.18*k);
+  }
+});
+const byId=id=>document.getElementById(id);
+const colors=['var(--p)','var(--z)','var(--n)','#a37d20','#a85a96'];
+function simulate(model){
+  let state=model.initial.slice();
+  const series=[state];
+  const advance=(s,k,h)=>s.map((v,i)=>v+h*k[i]);
+  for(let i=1;i<=6000;i++){
+    const a=model.rates(state), b=model.rates(advance(state,a,.005));
+    const c=model.rates(advance(state,b,.005)), d=model.rates(advance(state,c,.01));
+    state=state.map((v,j)=>v+.01*(a[j]+2*b[j]+2*c[j]+d[j])/6);
+    if(i%10===0)series.push(state);
+  }
+  return series;
+}
+const series=models.map(simulate);
+const errors=series.map(run=>run.map(row=>row.map(()=>
+  Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())
+)));
+const noiseLevels=Array.from({length:Number(byId('noise').max)+1},(_,percent)=>{
+  const variance=Math.log1p((percent/100)**2);
+  return {variance,sigma:Math.sqrt(variance)};
+});
+const maxNoiseFraction=Number(byId('noise').max)/100;
+const populationAxisTops=series.map(run=>Math.max(...run.flat())*(1+maxNoiseFraction));
+function populationTicks(top){
+  const targetStep=top/4;
+  const unit=10**Math.floor(Math.log10(targetStep));
+  const step=[1,2,5,10].map(factor=>factor*unit)
+    .reduce((best,value)=>Math.abs(value-targetStep)<Math.abs(best-targetStep)?value:best);
+  return Array.from({length:Math.floor(top/step)+1},(_,i)=>Number((i*step).toPrecision(12)));
+}
+let noiseCache;
+function observedSeries(idx,percent){
+  if(percent===0)return series[idx];
+  if(noiseCache?.idx===idx && noiseCache.percent===percent)return noiseCache.rows;
+  const {variance,sigma}=noiseLevels[percent];
+  const rows=series[idx].map((row,t)=>row.map((v,k)=>
+    v*Math.exp(sigma*errors[idx][t][k]-variance/2)
+  ));
+  noiseCache={idx,percent,rows};
+  return rows;
+}
+function correlation(rows,i,j,concordance=false){
+  if(rows.length<3)return null;
+  const mean=k=>rows.reduce((sum,row)=>sum+row[k],0)/rows.length;
+  const a=mean(i),b=mean(j);
+  let xy=0,xx=0,yy=0;
+  for(const row of rows){const x=row[i]-a,y=row[j]-b;xy+=x*y;xx+=x*x;yy+=y*y}
+  if(concordance){
+    const denominator=xx+yy+rows.length*(a-b)**2;
+    return denominator?2*xy/denominator:null;
+  }
+  return xx&&yy?xy/Math.sqrt(xx*yy):null;
+}
+function randomPriorities(){
+  return Array.from({length:601},()=>Math.random());
+}
+let priorities=randomPriorities();
+function samplingOffsets(width,step){
+  const byCount=byId('control').value==='count';
+  const countSlider=byId('count');
+  countSlider.max=width+1;
+  const count=byCount?Number(countSlider.value):Math.floor(width/step)+1;
+  byId('countControl').hidden=!byCount;
+  byId('intervalControl').hidden=byCount;
+  byId('countValue').textContent=count;
+  const randomized=byId('randomized').checked;
+  byId('shuffle').disabled=!randomized;
+  byId('scheduleInfo').textContent=count+' paired samples per window. '+(randomized?
+    'Times are drawn without replacement on the 0.1-unit grid. The same offsets move with the window.':
+    byCount?'Samples span the window at evenly spaced times rounded to the 0.1-unit grid.':'Samples begin at the window start and repeat at the selected interval.');
+  if(randomized){
+    return Array.from({length:width+1},(_,i)=>i)
+      .sort((a,b)=>priorities[a]-priorities[b]).slice(0,count).sort((a,b)=>a-b);
+  }
+  return Array.from({length:count},(_,i)=>byCount?Math.round(i*width/(count-1)):i*step);
+}
+function rankedRows(rows){
+  const ranked=rows.map(()=>[]);
+  for(let column=0;column<rows[0].length;column++){
+    const order=rows.map((_,i)=>i).sort((a,b)=>rows[a][column]-rows[b][column]);
+    for(let first=0;first<order.length;){
+      let end=first+1;
+      while(end<order.length && rows[order[end]][column]===rows[order[first]][column])end++;
+      const rank=(first+1+end)/2;
+      for(let i=first;i<end;i++)ranked[order[i]][column]=rank;
+      first=end;
+    }
+  }
+  return ranked;
+}
+const metricHelp={
+  pearson:'Pearson r measures linear association between paired observations.',
+  spearman:'Spearman ρ measures monotonic association using average ranks for ties within each window.',
+  kendall:'Kendall τ-b compares the ordering of pairs of observations. It adjusts for tied values in either series.',
+  biweight:'Biweight midcorrelation downweights observations far from the window median. Compare it with Pearson r as a short bloom enters the window. A zero median absolute deviation makes the coefficient undefined.',
+  concordance:'Lin’s concordance measures agreement on the original scale. Two populations can peak together and still have low concordance when one is consistently more abundant. The calculation uses within-window moments with divisor n.'
+};
+function kendallMeasure(rows){
+  const n=rows.length;
+  const columns=rows[0].map((_,k)=>{
+    const order=rows.map((_,i)=>i).sort((a,b)=>rows[a][k]-rows[b][k]);
+    const ranks=new Int32Array(n);
+    let comparable=0;
+    for(let first=0;first<n;){
+      let end=first+1;
+      while(end<n && rows[order[first]][k]===rows[order[end]][k])end++;
+      comparable+=first*(end-first);
+      for(let i=first;i<end;i++)ranks[order[i]]=first+1;
+      first=end;
+    }
+    return {order,ranks,comparable};
+  });
+  return (i,j)=>{
+    const x=columns[i],y=columns[j],scale=Math.sqrt(x.comparable*y.comparable);
+    if(!scale)return null;
+    const tree=new Int32Array(n+1);
+    function prefix(rank){
+      let sum=0;
+      for(;rank>0;rank-=rank&-rank)sum+=tree[rank];
+      return sum;
+    }
+    let score=0;
+    // Query each equal-x group before inserting it so x ties contribute zero.
+    for(let first=0;first<n;){
+      let end=first+1;
+      while(end<n && x.ranks[x.order[end]]===x.ranks[x.order[first]])end++;
+      for(let k=first;k<end;k++){
+        const rank=y.ranks[x.order[k]];
+        score+=prefix(rank-1)-(first-prefix(rank));
+      }
+      for(let k=first;k<end;k++){
+        for(let rank=y.ranks[x.order[k]];rank<=n;rank+=rank&-rank)tree[rank]++;
+      }
+      first=end;
+    }
+    return score/scale;
+  };
+}
+function median(values){
+  values.sort((a,b)=>a-b);
+  const middle=Math.floor(values.length/2);
+  return (values[middle]+values[Math.floor((values.length-1)/2)])/2;
+}
+function biweightColumns(rows){
+  return rows[0].map((_,column)=>{
+    const center=median(rows.map(row=>row[column]));
+    const deviations=rows.map(row=>row[column]-center);
+    const scale=9*median(deviations.map(Math.abs));
+    if(!scale)return null;
+    const weighted=deviations.map(d=>{
+      const u=d/scale;
+      return Math.abs(u)<1?d*(1-u*u)**2:0;
+    });
+    const norm=Math.hypot(...weighted);
+    return norm?weighted.map(v=>v/norm):null;
+  });
+}
+function windowMeasure(rows,metric){
+  if(rows.length<3)return ()=>null;
+  if(metric==='kendall')return kendallMeasure(rows);
+  if(metric==='biweight'){
+    const columns=biweightColumns(rows);
+    return (i,j)=>columns[i]&&columns[j]?columns[i].reduce((sum,v,k)=>sum+v*columns[j][k],0):null;
+  }
+  const observations=metric==='spearman'?rankedRows(rows):rows;
+  return (i,j)=>correlation(observations,i,j,metric==='concordance');
+}
+function computeCurves({pairs,data,width,offsets,metric}){
+  for(let start=0;start+width<data.length;start++){
+    const rows=offsets.map(k=>data[start+k]);
+    const measure=windowMeasure(rows,metric);
+    for(const pair of pairs)pair.values[start]=measure(pair.i,pair.j);
+  }
+  return pairs;
+}
+// Embed the worker so the standalone HTML also works when opened from disk.
+const workerSource=[correlation,rankedRows,kendallMeasure,median,biweightColumns,windowMeasure,computeCurves]
+  .map(fn=>fn.toString()).join('\n')+'\nonmessage=e=>postMessage(computeCurves(e.data));';
+const workerURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+let lastCurves,curveWorker;
+function rollingCurves(idx,width,offsets,metric,noise,data,start,rows){
+  const key=[idx,width,metric,noise,...offsets].join('/');
+  if(lastCurves?.key!==key){
+    curveWorker?.terminate();
+    const names=models[idx].names,pairs=[];
+    for(let i=0;i<names.length;i++){
+      for(let j=i+1;j<names.length;j++)pairs.push({i,j,label:names[i]+' / '+names[j],values:[]});
+    }
+    const state={key,pairs,ready:false};
+    lastCurves=state;
+    curveWorker=new Worker(workerURL);
+    curveWorker.onmessage=({data:result})=>{
+      if(lastCurves!==state)return;
+      curveWorker.terminate();
+      curveWorker=null;
+      state.pairs=result;
+      state.ready=true;
+      queueDraw();
+    };
+    curveWorker.postMessage({pairs,data,width,offsets,metric});
+  }
+  const pairs=lastCurves.pairs;
+  if(pairs[0].values[start]===undefined){
+    const measure=windowMeasure(rows,metric);
+    for(const pair of pairs)pair.values[start]=measure(pair.i,pair.j);
+  }
+  return pairs;
+}
+function axisTitles(horizontal,vertical){
+  return '<text class="x-title" x="'+x(300)+'" y="255" text-anchor="middle">'+horizontal+'</text>'+
+    '<text class="y-title" transform="translate(16 119) rotate(-90)" text-anchor="middle">'+vertical+'</text>';
+}
+let timePlotWidth=Math.max(320,byId('chart').clientWidth);
+let trajectoryLayout;
+const x=i=>64+i*(timePlotWidth-94)/600;
+function timeTicks(){
+  return [0,15,30,45,60].map(t=>'<text x="'+x(t*10)+'" y="234" text-anchor="middle">'+t+'</text>').join('');
+}
+const correlationY=r=>211-(r+1)*185/2;
+function pairStyle(index){
+  return {color:colors[index%colors.length], dashed:index>=colors.length};
+}
+function traceLine(pair,index){
+  const y=correlationY;
+  const {color,dashed}=pairStyle(index);
+  let path='',move=true;
+  pair.values.forEach((r,k)=>{
+    if(r===null){move=true;return}
+    path+=(move?'M':'L')+x(k).toFixed(2)+' '+y(r).toFixed(2);
+    move=false;
+  });
+  return '<g class="pair"><title>'+pair.label+'</title><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-dasharray="'+(dashed?'6 3':'none')+'"/></g>';
+}
+let traceLayout;
+function drawTraces(pairs,start,metricName,timeUnit){
+  const ready=lastCurves.ready;
+  if(traceLayout?.pairs!==pairs || traceLayout.width!==timePlotWidth){
+    const guides=[1,.5,0,-.5,-1].map(r=>'<path d="M64 '+correlationY(r)+' H'+x(600)+'" stroke="var(--rule)" stroke-dasharray="'+(Math.abs(r)===.5?'4 3':'none')+'"/><text x="55" text-anchor="end" y="'+(correlationY(r)+4)+'">'+r+'</text>').join('');
+    byId('traces').innerHTML=axisTitles('Window start ('+timeUnit+')',metricName)+guides+timeTicks()+
+      (ready?pairs.map(traceLine).join(''):'')+'<g id="selectedTraces"></g>';
+    traceLayout={pairs,width:timePlotWidth};
+    byId('curveStatus').textContent=ready?'':'Calculating curves… ';
+  }
+  const cx=x(start);
+  byId('selectedTraces').innerHTML='<path d="M'+cx+' 26 V211" stroke="currentColor" opacity=".6"/>'+
+    pairs.map((pair,i)=>pair.values[start]===null?'':'<circle cx="'+cx+'" cy="'+correlationY(pair.values[start])+'" r="2.8" fill="'+pairStyle(i).color+'"/>').join('');
+}
+function drawScatter(idx,pairs,rows,indices,start,metricName){
+  const select=byId('scatterPair');
+  if(select.dataset.model!==String(idx)){
+    select.replaceChildren(...pairs.map((pair,index)=>new Option(pair.label,index)));
+    select.dataset.model=String(idx);
+  }
+  const pair=pairs[Number(select.value)], names=models[idx].names;
+  const fit=byId('scatterFit').checked;
+  function domain(column){
+    if(!fit)return [0,populationAxisTops[idx]];
+    const values=rows.map(row=>row[column]);
+    const min=Math.min(...values),max=Math.max(...values);
+    const pad=(max-min||max||1)*.06;
+    return [Math.max(0,min-pad),max+pad];
+  }
+  const [xmin,xmax]=domain(pair.i), [ymin,ymax]=domain(pair.j);
+  const sx=v=>53+(Math.min(v,xmax)-xmin)*245/(xmax-xmin);
+  const sy=v=>204-(Math.min(v,ymax)-ymin)*186/(ymax-ymin);
+  function ticksBetween(low,high){
+    const step=populationTicks(high-low)[1], first=Math.ceil(low/step);
+    return Array.from({length:Math.floor(high/step)-first+1},(_,i)=>Number(((first+i)*step).toPrecision(10)));
+  }
+  const units=idx>=2?'model units':'scaled units';
+  const xTitle=names[pair.i]+' ('+units+')', yTitle=names[pair.j]+' ('+units+')';
+  let plot='<text class="x-title" x="175.5" y="247" text-anchor="middle">'+xTitle+'</text>'+
+    '<text class="y-title" transform="translate(15 111) rotate(-90)" text-anchor="middle">'+yTitle+'</text>';
+  for(const v of ticksBetween(xmin,xmax)){
+    plot+='<path d="M'+sx(v)+' 18 V204" stroke="var(--rule)"/><text x="'+sx(v)+'" y="223" text-anchor="middle">'+v+'</text>';
+  }
+  for(const v of ticksBetween(ymin,ymax)){
+    plot+='<path d="M53 '+sy(v)+' H298" stroke="var(--rule)"/><text x="44" y="'+(sy(v)+4)+'" text-anchor="end">'+v+'</text>';
+  }
+  rows.forEach((row,k)=>{
+    const a=row[pair.i], b=row[pair.j], pegged=a>xmax||b>ymax;
+    const cx=sx(a), cy=sy(b);
+    const point=pegged?'<path d="M'+cx+' '+(cy-4)+' l4 7 h-8 Z"':'<circle cx="'+cx+'" cy="'+cy+'" r="3.4"';
+    const tag=pegged?'path':'circle';
+    plot+=point+' fill="var(--p)" fill-opacity=".75"><title>Time '+indices[k]/10+' · '+names[pair.i]+' '+a.toPrecision(4)+' · '+names[pair.j]+' '+b.toPrecision(4)+'</title></'+tag+'>';
+  });
+  byId('scatter').innerHTML=plot;
+  byId('scatter').setAttribute('aria-label',yTitle+' versus '+xTitle+' in the selected window');
+  const value=pair.values[start];
+  byId('scatterSummary').textContent=rows.length+' paired observations · '+metricName+' = '+(value===null?'undefined':value.toFixed(2));
+}
+function draw(){
+  for(const id of ['chart','traces'])byId(id).setAttribute('viewBox','0 0 '+timePlotWidth+' 263');
+  const idx=byId('model').selectedIndex, model=models[idx], data=series[idx];
+  const width=+byId('width').value, step=+byId('step').value;
+  byId('start').max=600-width;
+  const start=+byId('start').value, end=start+width, offsets=samplingOffsets(width,step), indices=offsets.map(k=>start+k);
+  const noise=Number(byId('noise').value), observed=observedSeries(idx,noise);
+  const rows=indices.map(i=>observed[i]), names=model.names;
+  byId('noiseValue').textContent=noise+'%';
+  byId('noise').setAttribute('aria-valuetext',noise+' percent');
+  for(const [id,value] of Object.entries({start,width,step}))byId(id+'Value').textContent=(value/10).toFixed(1);
+  byId('mechanism').textContent=model.description;
+  byId('prompt').textContent=model.question;
+  byId('equations').textContent=model.math;
+  const timeUnit=idx>=2?'model days':'scaled time units';
+  byId('legend').innerHTML=names.map((n,k)=>'<span><i style="background:'+colors[k]+'"></i> '+n+'</span>').join('');
+  byId('units').textContent='Lines show model stocks. Dots show observations. ▲ marks a value above the axis.';
+  const top=populationAxisTops[idx],y=v=>211-185*v/top;
+  const stockLabel=idx>=2?'Nitrogen (model units)':'Density (scaled units)';
+  byId('chart').setAttribute('aria-label',stockLabel+' over time, with sampled observations');
+  if(trajectoryLayout?.idx!==idx||trajectoryLayout.width!==timePlotWidth){
+    let plot=axisTitles('Time ('+timeUnit+')',stockLabel)+'<rect id="windowBand" y="20" height="191" fill="var(--wash)"/>';
+    for(const v of populationTicks(top))plot+='<path d="M64 '+y(v)+' H'+x(600)+'" stroke="var(--rule)"/><text x="55" y="'+(y(v)+4)+'">'+v+'</text>';
+    plot+=timeTicks();
+    names.forEach((_,k)=>{
+      const points=data.map((row,i)=>x(i).toFixed(1)+','+y(row[k]).toFixed(1)).join(' ');
+      plot+='<polyline fill="none" stroke="'+colors[k]+'" stroke-width="2" points="'+points+'"/>';
+    });
+    byId('chart').innerHTML=plot+'<g id="trajectorySamples"></g>';
+    trajectoryLayout={idx,width:timePlotWidth};
+  }
+  byId('windowBand').setAttribute('x',x(start));
+  byId('windowBand').setAttribute('width',x(end)-x(start));
+  byId('trajectorySamples').innerHTML=names.map((_,k)=>{
+    let dots='',overflow='';
+    for(const i of indices){
+      const value=observed[i][k],cx=x(i).toFixed(2);
+      if(value>top)overflow+='M'+cx+' '+y(top)+'l4 7h-8Z';
+      else dots+='M'+cx+' '+y(value).toFixed(2)+'h0';
+    }
+    return '<path d="'+dots+'" stroke="'+colors[k]+'" stroke-width="5.6" stroke-linecap="round"/>'+
+      '<path d="'+overflow+'" fill="'+colors[k]+'"/>';
+  }).join('');
+  const layouts={2:[[60,76],[225,76]],3:[[67,42],[230,42],[150,130]],
+    4:[[62,40],[235,40],[235,136],[62,136]],5:[[150,28],[245,76],[210,146],[88,146],[55,76]]};
+  const coords=layouts[names.length];
+  const metric=byId('metric');
+  const metricName=metric.selectedOptions[0].textContent;
+  byId('metricName').textContent=metricName;
+  byId('metricHelp').textContent=metricHelp[metric.value];
+  byId('traces').setAttribute('aria-label',metricName+' across windows for every pair');
+  const pairs=rollingCurves(idx,width,offsets,metric.value,noise,observed,start,rows);
+  drawTraces(pairs,start,metricName,timeUnit);
+  drawScatter(idx,pairs,rows,indices,start,metricName);
+  let graph='',values=[];
+  pairs.forEach(({i,j,values:curve},index)=>{
+    const name=names[i],other=names[j],r=curve[start];
+    const {color,dashed}=pairStyle(index);
+    const key='<span class="pair-key" style="color:'+color+';border-top-style:'+(dashed?'dashed':'solid')+'"></span>';
+    values.push(key+name+' / '+other+' <b>'+(r===null?'undefined':r.toFixed(2))+'</b>');
+    if(r===null||Math.abs(r)<.5)return;
+    const magnitude=Math.min(1,Math.abs(r));
+    const strength=(magnitude-.5)/.5;
+    const edgeColor='color-mix(in srgb, var(--p) '+(55+45*strength)+'%, var(--paper))';
+    graph+='<line x1="'+coords[i][0]+'" y1="'+coords[i][1]+'" x2="'+coords[j][0]+'" y2="'+coords[j][1]+'" stroke="'+edgeColor+'" stroke-width="'+(1+4*strength)+'" stroke-dasharray="'+(r<0?'5 4':'none')+'"/>';
+  });
+  names.forEach((name,i)=>{const [cx,cy]=coords[i];graph+='<circle cx="'+cx+'" cy="'+cy+'" r="8" fill="'+colors[i]+'"/><text x="'+cx+'" y="'+(cy-14)+'" text-anchor="middle">'+name+'</text>'});
+  byId('network').innerHTML=graph;
+  byId('stats').innerHTML='<small>'+rows.length+' paired observations'+(rows.length<3?' · At least three samples are needed to display a correlation.':'')+'</small><br>'+values.join('<br>');
+  if(byId('sampleDetails').open)byId('samples').innerHTML='<tr>'+['Time',...names].map(n=>'<th>'+n+'</th>').join('')+'</tr>'+rows.map((r,k)=>'<tr>'+[indices[k]/10,...r].map(v=>'<td>'+v.toFixed(3)+'</td>').join('')+'</tr>').join('');
+}
+byId('shuffle').addEventListener('click',()=>{
+  priorities=randomPriorities();
+  draw();
+});
+let framePending=false;
+function queueDraw(){
+  if(framePending)return;
+  framePending=true;
+  requestAnimationFrame(()=>{framePending=false;draw()});
+}
+byId('sampleDetails').addEventListener('toggle',queueDraw);
+new ResizeObserver(([entry])=>{
+  const width=Math.max(320,entry.contentRect.width);
+  if(width!==timePlotWidth){timePlotWidth=width;queueDraw()}
+}).observe(byId('chart'));
+document.addEventListener('input',queueDraw);
+const presets={
+  'count17':[2,0,560,17,0], 'count18':[2,0,560,18,0], 'five-day':[2,0,600,13,0], 'l-shape':[2,0,600,601,0], 'rising':[0,10,30,16,0], 'falling':[0,30,30,16,0],
+  'fine-cycle':[0,0,600,61,0], 'alias':[0,0,600,16,0], 'daily':[2,0,560,57,0],
+  'weekly':[2,0,560,9,0], 'weekly-shift':[2,40,560,9,0], 'cruise':[2,0,80,9,0],
+  'indirect':[3,30,30,16,1], 'grazers':[4,0,600,601,4], 'grazers-rank':[4,0,600,601,4,'spearman']
+};
+const preset=presets[new URLSearchParams(location.search).get('case')];
+if(Array.isArray(preset)){
+  const [model,start,width,count,pair,metric='pearson']=preset;
+  byId('model').selectedIndex=model;
+  byId('width').value=width;
+  byId('count').max=width+1;
+  byId('count').value=count;
+  byId('start').max=600-width;
+  byId('start').value=start;
+  byId('metric').value=metric;
+  draw();
+  byId('scatterPair').value=pair;
+}
+draw();
+</script></html>
