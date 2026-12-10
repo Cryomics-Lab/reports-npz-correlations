@@ -13,7 +13,7 @@
   ],
   "ai": {
     "tools": [
-      "Codex"
+      "OpenAI Codex (gpt-6.2-astra)"
     ],
     "role": "drafted the report, model explorer, analysis and figures",
     "reviewed_by": [],
