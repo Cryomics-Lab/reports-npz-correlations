@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- r:head -->
+<title>What a plankton correlation measures — Cryomics Lab</title>
+<meta name="description" content="Explore how bloom timing, field visits and measurement noise shape correlations in plankton food webs. Worked examples link each sampling plan to an interactive model.">
+<link rel="canonical" href="https://cryomics.org/reports/npz-correlations/">
+<meta name="author" content="Cryomics Lab">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What a plankton correlation measures">
+<meta property="og:description" content="Explore how bloom timing, field visits and measurement noise shape correlations in plankton food webs. Worked examples link each sampling plan to an interactive model.">
+<meta property="og:url" content="https://cryomics.org/reports/npz-correlations/">
+<meta property="og:image" content="https://cryomics.org/reports/npz-correlations/figures/bloom-and-scatter.svg">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261204d">
+<link rel="stylesheet" href="/assets/css/report.css?v=20261204d">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<!-- /r:head -->
+<style>
+.r-body figure img{display:block;width:100%;height:auto}.r-body .scroll{overflow-x:auto}.r-body .scroll table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.r-body .scroll th,.r-body .scroll td{text-align:right;padding:.4em;border-bottom:1px solid var(--grid)}.r-body .scroll :is(th,td):first-child,.r-body caption{text-align:left}.r-body caption{font-weight:600}.section-links{display:flex;flex-wrap:wrap;gap:.4rem 1rem}
+</style></head><body class="report">
+<!-- r:nav -->
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="/">Cryomics Lab</a>
+  <a href="/people/">People</a>
+  <a href="/projects/">Projects</a>
+  <a href="/publications/">Publications</a>
+  <a href="/data/">Data</a>
+  <a href="/code/">Code</a>
+  <a href="/reports/">Reports</a>
+  <a href="/outreach/">Outreach</a>
+  <a href="/photos/">Photos</a>
+  <a href="/archives/" class="hide-sm">Archive</a>
+</div></nav>
+<!-- /r:nav -->
+<main><!-- r:title -->
+<header class="r-head">
+<p class="eyebrow"><a href="/reports/">Reports</a><span class="r-status draft">draft</span></p>
+<h1>What a plankton correlation measures</h1>
+<p class="r-dek">A grazer eats phytoplankton every day of a simulated bloom. Sample both populations 601 times and their correlation is −0.054. The scatterplot explains why a real feeding link almost disappears.</p>
+<div class="r-byline"><div><h4>Authors</h4><p>Cryomics Lab</p></div><div><h4>Published</h4><p>unpublished draft</p></div><div><h4>Code &amp; data</h4><p><a href="https://github.com/Cryomics-Lab/reports-npz-correlations/tree/d8a4353c03b59d2ae9089d156c25d62447e2f269">Code</a></p></div></div>
+<p class="r-ai"><strong>How this was made.</strong> Codex drafted the report, model explorer, analysis and figures. <strong>Not yet reviewed by a person.</strong></p>
+</header>
+<!-- /r:title -->
+<article class="r-body"><p><a href="explorer.html">Open the model explorer →</a></p>
+<nav class="section-links" aria-label="Report sections"><a href="#shape">The L shape</a><a href="#phase">Phase and cadence</a><a href="#field">Field schedules</a><a href="#noise">Noise and replication</a><a href="#experiments">Three further experiments</a><a href="#methods">Methods</a></nav>
+<h2 id="shape">How a feeding link draws an L</h2>
+<p>Imagine returning to the same station throughout a bloom. On one visit the water is full of phytoplankton and you find few grazers. Come back a few days later and you might find plenty of grazers, even as the algae they feed on are disappearing.</p>
+<p>Each visit adds one dot to the scatterplot below. An algal bloom with few grazers puts a dot far to the right, close to the bottom. A visit with many grazers and few algae puts a dot high up on the left. When both populations are small, the dot lands near the corner where the two arms meet.</p>
+<figure><a href="figures/bloom-and-scatter.svg"><img src="figures/bloom-and-scatter.svg" alt="Two phytoplankton peaks precede two grazer peaks. Paired stocks form two arms near the axes, with a curved transition during each bloom."></a><figcaption>The same 601 measurements in time order (left) and as paired stocks (right). Colour gives the day. Follow the transition between arms after each peak. Both axes in the scatterplot are linear. <a href="explorer.html?case=l-shape">Inspect all 601 pairs</a>.</figcaption></figure>
+<p>We can follow every dot back to the model that produced it. The model tracks nutrient, phytoplankton and zooplankton (NPZ) in a closed box. Both populations survive the entire run. Many dots look as though they fall on an axis because one population is so much smaller than it was at its peak.</p>
+<p>How often are both populations abundant at once? On just <strong>8 of 601 visits</strong>, both are above half their own peak abundance. On <strong>517 visits</strong>, at least one is below a tenth of its peak. A grazer following a bloom can produce this pattern all on its own. Pearson’s r (−0.054) and Spearman’s rank correlation (−0.163) give little indication that the cloud has two arms.</p>
+<p>Now imagine sending those samples to a lab whose assay can only measure stocks down to 0.1 model units. For this experiment, enter a zero whenever a stock falls below that limit. We know the organisms were present because we have the model output. Someone reading just the lab table would have lost that information.</p>
+<p>With that one change, 476 pairs fall exactly on an axis. Among them are 105 visits when both readings were recorded as zero. Look at how many different observations can now sit under the same dot at the origin. Pearson’s r barely moves, from −0.054 to −0.055.</p>
+<figure><a href="figures/sampling-and-floor.svg"><img src="figures/sampling-and-floor.svg" alt="Five-day visits sample the horizontal and vertical arms and skip the transitions. Dense visits with low values recorded as zero retain the arcs and pile points onto the axes."></a><figcaption>Two ways to emphasize the arms. At five-day intervals the 13 visits largely miss the transitions between prey and grazer dominance. With dense sampling and a reporting floor, the transitions are visible but repeated zeros lie on top of each other. Compare joint-detection counts as well as the shape. <a href="explorer.html?case=five-day">Inspect the five-day schedule</a>.</figcaption></figure>
+<p>Suppose you see this L in samples from your own station. Pick a dot on the bottom arm and go back to the field sheet. You measured phytoplankton on that visit. What does the grazer entry say? A count of zero in the volume you examined and a result reported as “below detection” tell you different things. Keep that distinction when you plot the readings.</p>
+<p>Next, count the visits behind the dots. How often did you detect both organisms? How often did you find just one, and how often did you find neither? If each organism turned up only once in a season, finding them on different days would be quite ordinary. You would need many more encounters to tell whether they consistently avoid one another. Cougoul and colleagues showed how this problem limits the negative associations that can be detected in microbial surveys.</p>
+<p>Finally, try colouring the original abundance plot by sampling date. If the early visits line up along one arm and later visits along the other, you have a sequence of events to investigate. If the arms separate by station instead, look at the habitats those stations represent. Both checks give you something concrete to pursue before attributing the pattern to competition. <a href="https://doi.org/10.1371/journal.pone.0200458">Cougoul et al., 2019</a>.</p>
+
+<h2 id="phase">A window can change the sign. A clock can reverse the loop.</h2>
+<p>Start with a case where we know exactly who eats whom. In the Lotka–Volterra model there is one prey population and one predator. Take 16 measurements between times 1 and 4, one every 0.2 time units. The correlation is <strong>+0.621</strong>. Keep the same spacing and move the first visit to time 3. By the last visit at time 6, the correlation is <strong>−0.712</strong>.</p>
+<p>Try the two windows below and watch the prey peak move through the shaded band. The predator feeds on the prey throughout. The sign changes because the visits catch different parts of their rise and fall. This is a simple way to see what Sugihara and colleagues called a “mirage correlation.” <a href="https://doi.org/10.1126/science.1227079">Sugihara et al., 2012</a> · <a href="explorer.html?case=rising">First window</a> · <a href="explorer.html?case=falling">Second window</a>.</p>
+<p>What if we could stay for the entire cycle and measure continuously? In this model the correlation would be <strong>exactly zero</strong>. Even perfect coverage can give a small coefficient for a pair whose feeding relationship we know.</p>
+<details><summary>Why a full cycle gives zero</summary><p>Call the prey density P and the predator density Z. After one orbit, both densities are back where they started. The average rate of change of log P over that orbit is therefore zero. From the prey equation, that rate is 1 − Z, so the average predator density must be 1. The predator equation gives the same result for the average prey density.</p><p>Now average the prey equation itself, P′ = P − PZ. Its left side also averages to zero, so the average of PZ equals the average of P, which is 1. Covariance is the average of PZ minus the product of the two average densities. Here that gives 1 − 1 = 0.</p></details>
+<figure><a href="figures/phase-direction.svg"><img src="figures/phase-direction.svg" alt="The same modeled predator–prey orbit with arrows between consecutive observations: counterclockwise at interval one, clockwise at interval four."></a><figcaption>First 12 scaled time units. Grey traces the underlying orbit. Arrows connect visits in sampling order. The coarse schedule takes a shortcut across the orbit at each visit.</figcaption></figure>
+<p>There is another way for the sampling clock to fool us. Follow the arrows in the left panel with your finger. Now do the same on the right. Both panels show the same part of the same orbit. With four time units between visits, the populations travel more than halfway around the orbit before we see them again. Joining the two dots gives the impression that they took the shorter route in the opposite direction.</p>
+<p>A published predator–prey experiment found this reversal when researchers thinned their time series. Our orbit takes about 6.6 scaled time units. Over the full run, visits one unit apart give 60 counterclockwise steps around the equilibrium. Visits four units apart give 15 clockwise steps. If you have a densely sampled pilot record, try dropping observations at your proposed field interval and drawing the arrows again. <a href="https://www.mdpi.com/2297-8747/24/2/48">Published sampling-rate experiment, including its phase portraits</a> · <a href="explorer.html?case=fine-cycle">Fine schedule</a> · <a href="explorer.html?case=alias">Coarse schedule</a>.</p>
+
+<h2 id="field">What would a field team bring home?</h2>
+<p>A weekly boat trip may be frequent enough to see which plankton dominate a season. Is it frequent enough to measure the height of a particular bloom? Sonnet and colleagues could ask both questions in Narragansett Bay because they had frequent observations to start with. When they kept only the samples a coarser survey would have collected, some short blooms disappeared. Needham and colleagues also used frequent marine sampling to see changes that unfold between routine visits.</p>
+<p>We can do the same exercise at our simulated station. Start with the daily station and the weekly boat. Both crews sampled the same stretch of water over the same 56 days. One came every day and the other came once a week. <a href="https://doi.org/10.1002/lom3.10604">Sonnet et al., 2024</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3695287/">Needham et al., short-term marine observations</a>.</p>
+<figure><a href="figures/field-schedules.svg"><img src="figures/field-schedules.svg" alt="Model bloom curves with weekly boat observations marked. The day-35 visit catches the algal peak, but the grazer peaks fall between visits. A calendar below shows all five crews’ schedules, including the gap on days 30 through 44."></a><figcaption>Each short mark in the lower panel is a visit. Follow the weekly boat’s row up to the curves: its circles show the algae it measured, and its squares show the grazers. The boat was on the water for the algal peak near day 35. By the time the grazers peaked near day 43, it had just been out and would wait almost a week to sample again. <a href="explorer.html?case=weekly">Explore the weekly catches</a>.</figcaption></figure>
+<div class="scroll"><table><caption>One bloom season, several sampling plans. Stocks are in model nitrogen units.</caption><thead><tr><th>Sampling plan</th><th>Visits</th><th>Peak phyto.</th><th>Peak zoo.</th><th>Pearson r</th></tr></thead><tbody>
+<tr><td><a href="explorer.html?case=daily">Shore station, daily on days 0–56</a></td><td>57</td><td>6.89</td><td>4.74</td><td>−0.082</td></tr>
+<tr><td><a href="explorer.html?case=weekly">Boat, weekly on days 0–56</a></td><td>9</td><td>6.89</td><td>3.24</td><td>+0.014</td></tr>
+<tr><td><a href="explorer.html?case=weekly-shift">Boat, weekly on days 4–60</a></td><td>9</td><td>6.36</td><td>3.16</td><td>+0.227</td></tr>
+<tr><td><a href="explorer.html?case=cruise">Bloom cruise, daily on days 0–8</a></td><td>9</td><td>4.63</td><td>4.73</td><td>−0.409</td></tr>
+<tr><td>Daily, access lost on days 30–44 inclusive</td><td>42</td><td>4.63</td><td>4.73</td><td>+0.212</td></tr>
+</tbody></table></div>
+<p>The weekly crew measured an algal stock of 6.89 on its day-35 visit. The daily crew recorded the same maximum. Judging the survey by its algal measurements alone, you might conclude that weekly trips were frequent enough.</p>
+<p>Now look at the grazers. The weekly crew’s highest reading was 3.24, just 68% of the daily crew’s maximum. The table also shows what a short cruise would have seen. Nine consecutive days at the start captured the first grazer peak well. A correlation calculated on board would describe that first event, with the second bloom still weeks away.</p>
+<p>Suppose the daily crew loses access from day 30 through day 44. That fortnight happens to include the second algal peak and the grazer peak that follows it. With those dates missing, the correlation changes from −0.082 to +0.212.</p>
+<p>When an instrument goes offline, mark the gap on the time plot first. If you have a season with a more complete record, remove a stretch of similar length and see which events disappear. Picking scattered dates with the explorer’s random-timing option answers a different question: a scattered schedule may still catch a peak that falls entirely inside an outage. For a cruise triggered by a bloom, keep the event dates identifiable and keep collecting routine samples after the ship leaves.</p>
+
+<h2 id="noise">Spend 18 assays on visits or duplicates?</h2>
+<p>Suppose the lab can assay 18 paired samples. Should the crew go out on 18 different dates, or visit nine times and measure each sample twice? For this comparison we want to recover the season-wide correlation. We can calculate the answer in the model: measuring both stocks every 0.1 day from day 0 to day 56 gives <strong>r = −0.0822</strong>.</p>
+<p>We tried three ways to choose 18 dates. One crew visits at regular intervals, starting on day 0 and ending on day 56. A second picks dates at random and can, by chance, bunch several visits together. A third divides the season into 18 consecutive blocks and picks a date at random within each block. The fourth crew visits weekly on nine dates and assays each stock twice. We average its two readings from each visit before calculating the correlation.</p>
+<div class="scroll"><table><caption>Mean absolute error in Pearson r against the full-grid target. Lower is better.</caption><thead><tr><th>18-assay design</th><th>0% noise</th><th>20% noise</th><th>60% noise</th></tr></thead><tbody>
+<tr><td>18 regular visits</td><td>0.029</td><td>0.047</td><td>0.095</td></tr>
+<tr><td>18 unrestricted random visits</td><td>0.147</td><td>0.153</td><td>0.139</td></tr>
+<tr><td>18 visits spread across blocks</td><td>0.087</td><td>0.094</td><td>0.117</td></tr>
+<tr><td>9 weekly visits, duplicate assays</td><td>0.096</td><td>0.100</td><td>0.158</td></tr>
+</tbody></table></div>
+<figure><a href="figures/assay-uncertainty.svg"><img src="figures/assay-uncertainty.svg" alt="Estimated correlations for four sampling designs at two noise levels, shown against the full-season value."></a><figcaption>The dashed line is the season-wide correlation. Each dot marks the median of 1,000 trials. Follow the horizontal bars to see where the middle 80% of estimates fell. At 60% noise, the nine-visit duplicate plan has a particularly wide range.</figcaption></figure>
+<p>Read down the 20% noise column. When visits could fall anywhere, the estimated correlation missed the season-wide value by 0.153 on average. Giving each part of the season a visit brought that error down to 0.094. You can see the difference in the spread of estimates too. The middle 80% ran from −0.267 to +0.203 for unrestricted visits, and from −0.208 to +0.090 for visits spread across blocks.</p>
+<p>At 60% noise, a second assay helps answer “How much was in this bottle?” The crew still has just nine dates to work with. In this season, 18 regularly spaced visits gave a closer estimate of the correlation, even with only one assay per visit.</p>
+<p>With a reliable sensor, try changing the day on which a proposed weekly survey starts. If a shift of a few days makes the largest bloom disappear, timing deserves more attention than another measurement on the same date.</p>
+<p>For bottle samples, duplicates have a useful job of their own: they tell you how much two readings from the same visit can differ. If that difference is large, measure duplicates from quiet days as well as bloom days. You can then use the observed errors to compare two realistic plans for your next season. If an entire laboratory batch tends to read high together, include that shared error in the comparison. The independent errors simulated here would miss it.</p>
+<p>One detail matters when reading this table. The target correlation is already close to zero. Measurement error that draws an estimate toward zero can occasionally make it look more accurate. Treat the numbers as results for this bloom and this question when deciding how to spend a field budget.</p>
+
+<h2 id="experiments">Three observations from these runs</h2>
+<p>The next three examples came out of changing one choice at a time in the explorer. Each suggests something you could check in a field record. The numerical results belong to these particular model runs.</p>
+<h3>Two metrics disagree because the quiet days carry information</h3>
+<p>Ciliates and rotifers eat the same algae in this model, and the same copepods eat both grazers. Do the two grazers rise together? Across all 601 visits, Pearson’s r is <strong>+0.247</strong>. Switch to Spearman’s rank correlation and the value jumps to <strong>+0.897</strong>, high enough to draw an edge in the explorer.</p>
+<figure><a href="figures/grazer-ranks.svg"><img src="figures/grazer-ranks.svg" alt="Ranks of the two grazers show a strong diagonal across all visits, which largely disappears after filtering to joint detections."></a><figcaption>Each dot is a visit. The lowest reading for each grazer ranks near zero and the highest ranks at one. On the right, only visits where both grazers exceeded 0.1 remain, and the ranks are calculated again within those visits.</figcaption></figure>
+<p>Rank correlation can pick up an ordering even among tiny readings. To see how much those visits matter, keep only observations where both grazers exceed 0.1 model units. There are 206 such visits. Pearson’s r is now <strong>−0.258</strong> and Spearman’s is <strong>−0.179</strong>. You have changed which part of the season you are asking about. If you use a detection threshold in a field survey, show the scatterplot before and after applying it, with the number of visits beside each. <a href="explorer.html?case=grazers">Pearson view</a> · <a href="explorer.html?case=grazers-rank">Rank view</a>.</p>
+<h3>An indirect edge can be almost perfect</h3>
+<p>Consider a shorter food chain. Copepods eat ciliates, which in turn eat algae. From days 3 to 6, the correlation between copepods and algae is <strong>−0.997</strong> across 16 measurements. Someone looking at that edge alone could easily infer that copepods graze on algae directly. We can rule that out here by reading the feeding terms in the model.</p>
+<figure><a href="figures/indirect-window.svg"><img src="figures/indirect-window.svg" alt="Algal and copepod stocks over 60 days with the short, nearly linear three-day segment highlighted."></a><figcaption>The orange line follows 16 visits in time order. During those three days the two stocks trace a nearly straight path. The grey points show where the same populations went during the rest of the run.</figcaption></figure>
+<p>Extend the window to the full 60 days and the correlation is −0.504, just strong enough for the explorer to draw the edge. In a field record, the timing of the ciliate peak would be worth checking. A grazing assay could then test what the copepods actually consume. Published experiments on simulated communities have also found that correlations can point to the wrong feeding partner. <a href="https://doi.org/10.1128/mSystems.00084-18">Correlation-based inference in simulated ecological communities</a> · <a href="explorer.html?case=indirect">Inspect the indirect edge</a>.</p>
+<h3>Sampling one extra time can move every visit</h3>
+<p>Plan 17 evenly spaced visits between days 0 and 56. The correlation is <strong>+0.057</strong>. Change the sample-count slider to 18 and it becomes <strong>−0.053</strong>. Both estimates are close to zero. Why did the sign change at all?</p>
+<figure><a href="figures/extra-visit.svg"><img src="figures/extra-visit.svg" alt="Two aligned stock trajectories with observations from the 17-visit and 18-visit schedules marked."></a><figcaption>Compare the dots on the flanks of the second bloom. Both crews saw the same rise and fall. Redistributing the visits changed which part of the rise each crew caught.</figcaption></figure>
+<p>Watch the sampling dots as you move the slider. The first and last stay put, but nearly every visit in between moves to a new date. If your field team has funding for one extra trip, the comparison you want is slightly different. Keep the 17 trips already booked, add the proposed date, and see what that one trip contributes. <a href="explorer.html?case=count17">Try 17 visits</a> · <a href="explorer.html?case=count18">Try 18 visits</a>.</p>
+
+<h2>What an edge can support</h2>
+<p>Imagine reporting each catch as two percentages: the share of its biomass that is phytoplankton and the share that is zooplankton. If one share goes up by ten percentage points, the other must go down by ten. As long as the shares vary, their correlation is exactly −1. The original stocks from this same model run gave −0.054.</p>
+<figure><a href="figures/biomass-shares.svg"><img src="figures/biomass-shares.svg" alt="Paired concentrations form a curved cloud. Expressing each as a share of their joint biomass places every point on a descending straight line."></a><figcaption>Both panels use the same 601 visits. A visit on the right with 80% phytoplankton must have 20% zooplankton. The straight line follows from the denominator chosen for these two stocks.</figcaption></figure>
+<p>There are two constraints here. The model conserves nitrogen as it moves among nutrient, phytoplankton and zooplankton. Expressing just the two organisms as percentages introduces another constraint by making their shares add to 100%. A sequencing table can acquire a similar constraint when each count is divided by the total for its sample.</p>
+<p>Friedman and Alm found that some associations appeared even after they shuffled microbial profiles and converted them to shares. Vandeputte and colleagues showed what additional information a measurement of total microbial load can provide. If you want to know whether a population actually grew, keep an absolute measurement or an independent estimate of that total whenever you can. <a href="https://doi.org/10.1371/journal.pcbi.1002687">Friedman &amp; Alm, 2012</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/29143816/">Vandeputte et al., 2017</a>.</p>
+<p>Two windows that differ by one visit have most of their bottles in common. Seeing the same edge in both tells us little about whether it will return next season. Another bloom, site or year gives you a chance to ask that question directly.</p>
+<p>If you test whether an edge is unusual, think about what a fair comparison record would look like. At a seasonal station, neighbouring dates often resemble each other, and storms may remove whole weeks. Shuffling dates freely loses both features. A comparison series that preserves the seasonal cycle, the resemblance between nearby dates and the actual gaps asks a more relevant question. Studies of population synchrony show how the choice of comparison series affects the result.</p>
+<p>Decide in advance which time lags you will examine, how strong an edge must be to display it, and how you will handle testing many pairs. With only one bloom, you can still report what happened during it. Give the dates and show how far the estimate moves when you shift the window. <a href="https://doi.org/10.1046/j.1365-2656.2003.00763.x">Detection of imperfect population synchrony</a>.</p>
+
+<h2 id="methods">Methods and reproducibility</h2>
+<p>We selected primary studies on ecological models, microbial networks and plankton monitoring to compare their findings with these experiments. All the concentrations in the worked examples come from simulations with illustrative coefficients. The Lotka–Volterra clock uses scaled time units. The plankton models use model days.</p>
+<p>The analysis uses the same equations and fourth-order Runge–Kutta solver as the explorer. It advances the model in steps of 0.01 time units and keeps every tenth step. For correlations, each pair contains two stocks measured at the same instant. For the orbit arrows, we connect consecutive visits and measure their signed angular change around the equilibrium.</p>
+<p>The L-shape counts use the original concentration scale and each population’s own peak. For the detection-limit examples we apply the threshold after the simulation. We also calculate the two biomass shares separately. The explorer itself plots concentrations.</p>
+<p>For each survey design and noise level, we ran 1,000 trials on the same underlying season, using random seed 606. The ranges in the report describe how much the estimate varied when we changed the visits or the measurement errors. A regular schedule with noise turned off gives the same result on every repeat.</p>
+<figure><a href="figures/observation-process.svg"><img src="figures/observation-process.svg" alt="Daily observations scattered around the modeled algal trajectory, with the largest absolute measurement errors around the bloom peak."></a><figcaption>One simulated bottle per day, with measurement SD set to 20% of the true stock. The vertical segments join each assay to its true value that day. Near the bloom peak, the same percentage error can mean a much larger difference in concentration.</figcaption></figure>
+<p>We model measurement error by multiplying each true stock by an independent lognormal draw with a mean of one. At a slider setting of 20%, the standard deviation of a reading is 20% of its true stock. For technical duplicates, we average the two measured concentrations before calculating a correlation. Reloading the explorer generates fresh noise, so the links in the report open with noise turned off.</p>
+<p>To reproduce the figures and tables, download the analysis script and the model source into the same directory. Run <code>python3 analyse.py</code> with Node.js, NumPy, SciPy and Matplotlib installed. <a href="https://raw.githubusercontent.com/Cryomics-Lab/reports-npz-correlations/d8a4353c03b59d2ae9089d156c25d62447e2f269/analyse.py">Analysis and figure code</a> · <a href="explorer.html" download>Model and explorer source</a>.</p>
+<p><a href="explorer.html">Explore all five models and sampling controls →</a></p>
+</article><div class="r-appendix"><!-- r:cite -->
+<h3>Citation</h3><p>Cryomics Lab (2026). What a plankton correlation measures. <em>Cryomics Lab Reports</em>. <a href="https://cryomics.org/reports/npz-correlations/">https://cryomics.org/reports/npz-correlations/</a></p><pre>@article{lab2026npz,
+  author = {Cryomics Lab},
+  title = {What a plankton correlation measures},
+  journal = {Cryomics Lab Reports},
+  year = {2026},
+  url = {https://cryomics.org/reports/npz-correlations/}
+}</pre>
+<p>Reports are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; code under the licence of its repository.</p>
+<!-- /r:cite --></div></main>
+<!-- r:foot -->
+<footer><div class="foot-in">
+  <div>© 2026 R. Eric Collins · Winnipeg, Manitoba</div>
+  <div>
+    <a href="https://scholar.google.com/citations?user=St9qTsMAAAAJ&hl=en">Scholar</a> ·
+    <a href="https://github.com/rec3141">GitHub</a> ·
+    <a href="https://orcid.org/0000-0002-5858-2395">ORCID</a> ·
+    <a href="https://bsky.app/profile/eric.cryomics.org">Bluesky</a> ·
+    <a href="https://bsky.app/profile/lab.cryomics.org">Lab Bluesky</a> ·
+    <a href="https://x.com/rec3141">X</a> ·
+    <a href="/photos/">Photos</a>
+    &nbsp; <button class="themed" onclick="tt()">theme</button>
+  </div>
+</div></footer>
+<script>
+function tt(){var r=document.documentElement,c=r.getAttribute('data-theme');
+var n=c==='dark'?'light':(c==='light'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'light':'dark'));
+r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}}
+(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}})();
+</script>
+<script src="/assets/js/report.js?v=20261204d"></script>
+<!-- /r:foot -->
+</body></html>

@@ -1,0 +1,32 @@
+{
+  "slug": "npz-correlations",
+  "title": "What a plankton correlation measures",
+  "dek": "A grazer eats phytoplankton every day of a simulated bloom. Sample both populations 601 times and their correlation is −0.054. The scatterplot explains why a real feeding link almost disappears.",
+  "summary": "Explore how bloom timing, field visits and measurement noise shape correlations in plankton food webs. Worked examples link each sampling plan to an interactive model.",
+  "status": "draft",
+  "published": null,
+  "updated": null,
+  "authors": [
+    {
+      "name": "Cryomics Lab"
+    }
+  ],
+  "ai": {
+    "tools": [
+      "Codex"
+    ],
+    "role": "drafted the report, model explorer, analysis and figures",
+    "reviewed_by": [],
+    "reviewed": null
+  },
+  "code": "https://github.com/Cryomics-Lab/reports-npz-correlations/tree/d8a4353c03b59d2ae9089d156c25d62447e2f269",
+  "data": [],
+  "doi": null,
+  "thumbnail": "figures/bloom-and-scatter.svg",
+  "tags": [
+    "plankton",
+    "sampling",
+    "ecological networks"
+  ],
+  "changelog": []
+}
